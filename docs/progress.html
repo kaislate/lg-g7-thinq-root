@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LG G7 (LM-G710TM) - exploit progress</title>
+<style>
+  body { background:#0f1115; color:#d7dae0; font-family:Segoe UI, system-ui, sans-serif; margin:32px; }
+  h1 { font-size:20px; margin:0 0 4px 0; }
+  .sub { color:#8b93a1; margin-bottom:24px; font-size:13px; }
+  .row { display:grid; grid-template-columns: 300px 1fr 120px; align-items:center; gap:12px; margin:8px 0; }
+  .label { font-size:13px; }
+  .bar { height:18px; background:#1a1e26; border-radius:4px; overflow:hidden; }
+  .fill { height:100%; border-radius:4px; }
+  .done { width:100%; background:linear-gradient(90deg,#2f9e63,#57c98a); }
+  .part { width:82%;  background:linear-gradient(90deg,#b98a2b,#e0b552); }
+  .gate { width:12%;  background:linear-gradient(90deg,#8a3a3a,#c05a5a); }
+  .blk  { width:35%;  background:linear-gradient(90deg,#4a4f5a,#6b7280); }
+  .status { font-size:12px; color:#9aa3b2; }
+  .ok { color:#57c98a; } .mid { color:#e0b552; } .bad { color:#c05a5a; } .blkc { color:#9aa3b2; }
+  h2 { font-size:14px; color:#b8c0cc; margin:28px 0 6px; }
+  table { border-collapse:collapse; font-size:12.5px; }
+  th,td { text-align:left; padding:4px 14px 4px 0; border-bottom:1px solid #1e232c; }
+  th { color:#8b93a1; font-weight:600; }
+  code { color:#9ecbff; }
+</style>
+</head>
+<body>
+<h1>LG G7 ThinQ (LM-G710TM) - root &amp; bootloader unlock</h1>
+<div class="sub">CVE-2021-1905 (KGSL SVM UAF) &rarr; SMMU page-table reclaim &rarr; GPU physical R/W &rarr; CPU-visible alias. Updated 2026-12-19.</div>
+
+<div class="row"><div class="label">Bootloader unlock via public tools</div><div class="bar"><div class="fill blk"></div></div><div class="status blkc">blocked (no G710TM loader)</div></div>
+<div class="row"><div class="label">LAF protocol reverse engineering</div><div class="bar"><div class="fill done"></div></div><div class="status ok">done</div></div>
+<div class="row"><div class="label">KGSL UAF trigger on device</div><div class="bar"><div class="fill done"></div></div><div class="status ok">done</div></div>
+<div class="row"><div class="label">SMMU L3 page-table reclaim</div><div class="bar"><div class="fill done"></div></div><div class="status ok">done</div></div>
+<div class="row"><div class="label">Ownership proof of reclaimed page</div><div class="bar"><div class="fill done"></div></div><div class="status ok">done</div></div>
+<div class="row"><div class="label">GPU arbitrary physical read/write</div><div class="bar"><div class="fill done"></div></div><div class="status ok">done</div></div>
+<div class="row"><div class="label">Kernel base / KASLR defeat</div><div class="bar"><div class="fill done"></div></div><div class="status ok">0x80080000, score 14</div></div>
+<div class="row"><div class="label">CPU-visible write to kernel data</div><div class="bar"><div class="fill part"></div></div><div class="status mid">alias path works</div></div>
+<div class="row"><div class="label">Locate selinux_enforcing</div><div class="bar"><div class="fill part"></div></div><div class="status mid">modprobe_path found, SELinux var not yet</div></div>
+<div class="row"><div class="label">Root (SELinux off + modprobe helper)</div><div class="bar"><div class="fill gate"></div></div><div class="status bad">pending</div></div>
+<div class="row"><div class="label">Engineering ABL write / unlock</div><div class="bar"><div class="fill gate"></div></div><div class="status bad">pending</div></div>
+
+<h2>Evidence per milestone</h2>
+<table>
+<tr><th>Milestone</th><th>Evidence</th></tr>
+<tr><td>UAF trigger</td><td><code>tracked=0xb0400000 orphan=0xb0000000</code>, GPU magic OK</td></tr>
+<tr><td>SMMU reclaim + ownership</td><td><code>[H] OWNED-L3 alias=... w=... j=...</code> in dozens of runs</td></tr>
+<tr><td>GPU physical R/W</td><td>4 forged PTEs read back exact MAG0/M500; write self-test matched through CPU</td></tr>
+<tr><td>Kernel base</td><td><code>banner=0x8160000f</code>, <code>KERNEL BASE PHYS=0x80080000 score=14</code></td></tr>
+<tr><td>CPU alias</td><td><code>[C] ALIAS-TEST got=...</code> matches in almost every attempt</td></tr>
+<tr><td>modprobe_path</td><td><code>[C] modprobe_path=0x8262ed40</code></td></tr>
+<tr><td>selinux_enforcing</td><td>oracle valid (<code>sel_read_enforce</code> reads the global) but address not yet found; 0x82900ef0 disproved</td></tr>
+</table>
+
+<h2>Hit-rate reality</h2>
+<table>
+<tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Ownership proofs per attempt (current)</td><td>~1 in 30-80</td></tr>
+<tr><td>Alias self-test success once ownership hit</td><td>almost always</td></tr>
+<tr><td>Kernel base found when attempted</td><td>every time</td></tr>
+<tr><td>Root achieved</td><td>not yet</td></tr>
+</table>
+</body>
+</html>
